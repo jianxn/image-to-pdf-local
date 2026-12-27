@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>图片扫描成 PDF · 本地专业版</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --text:#1f2430; --muted:#6b7280;
+    --line:#e5e7eb; --accent:#2563eb; --accent-hover:#1d4ed8; --soft:#eff6ff;
+    --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:17px;margin:0;font-weight:650}
+  .privacy{display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+  .privacy::before{content:"";width:7px;height:7px;border-radius:50%;background:#10b981}
+  main{max-width:1380px;margin:16px auto;padding:0 14px;display:grid;grid-template-columns:280px minmax(0,1fr) 320px;gap:14px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+  .card h2{font-size:12px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.4px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .card h2 small{font-weight:500;text-transform:none;letter-spacing:0}
+  #drop{border:2px dashed #cbd5e1;border-radius:10px;padding:18px 10px;text-align:center;cursor:pointer;transition:.15s;background:#fafbfc}
+  #drop:hover,#drop.over{border-color:var(--accent);background:var(--soft)}
+  #drop .big{font-size:24px;line-height:1;margin-bottom:6px}
+  #drop .t1{font-size:13px;font-weight:600}
+  #drop .t2{font-size:11px;color:var(--muted);margin-top:3px}
+  #file{display:none}
+  #list{list-style:none;margin:10px 0 0;padding:0;max-height:330px;overflow:auto}
+  #list li{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px;cursor:pointer;background:#fff}
+  #list li.active{border-color:var(--accent);background:var(--soft)}
+  #list img{width:38px;height:38px;object-fit:cover;border-radius:5px;background:#eee;flex:none}
+  #list .name{font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #list .badges{font-size:10px;color:var(--accent);white-space:nowrap}
+  #list .ops{display:flex;gap:1px;flex:none}
+  #list button{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:2px 4px;border-radius:4px;font-size:12px}
+  #list button:hover{background:#e5e7eb;color:var(--text)}
+  .page-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 4px;font-size:11px;cursor:pointer;color:var(--text)}
+  .mini:hover{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+  .preview-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:560px;background:#eceef2;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;position:relative;touch-action:none}
+  #previewBox{position:relative;display:inline-block;line-height:0;box-shadow:0 4px 20px rgba(0,0,0,.16);background:#fff}
+  #preview{max-width:100%;max-height:64vh;display:block;user-select:none}
+  #cropOverlay{position:absolute;border:2px dashed #2563eb;background:rgba(37,99,235,.12);pointer-events:none;display:none}
+  .crop-active #preview{cursor:crosshair}
+  .empty{color:var(--muted);text-align:center;font-size:13px}
+  .btn{display:block;width:100%;border:0;border-radius:9px;padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-hover)}
+  .btn-primary:disabled{background:#93c5fd;cursor:not-allowed}
+  .btn-ghost{background:var(--soft);color:var(--accent)}
+  .btn-ghost:hover{background:#dbeafe}
+  .btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .group{margin-bottom:13px}
+  .label{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 8px;font-size:11.5px;cursor:pointer;color:var(--text)}
+  .chip.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .slider{margin-bottom:8px}
+  .slider .row{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:1px}
+  .slider .row span:last-child{color:var(--accent);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);height:16px;margin:0;cursor:pointer}
+  input[type=text],input[type=password],select{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12px;color:var(--text);background:#fff}
+  .inline{display:flex;gap:6px;align-items:center}
+  .inline label{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .check{display:flex;align-items:center;gap:6px;font-size:11.5px;margin-top:6px;cursor:pointer}
+  #status{font-size:11.5px;color:var(--muted);margin-top:8px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin:8px 0 0}
+  .note{font-size:11px;color:var(--muted);background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin-top:8px}
+  .bar{height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:6px;display:none}
+  .bar i{display:block;height:100%;background:var(--accent);width:0%;transition:width .2s}
+  @media(max-width:1050px){main{grid-template-columns:1fr} .preview-wrap{min-height:340px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>图片扫描成 PDF · 本地专业版</h1>
+  <span class="privacy">100% 本地处理 · 图片不上传 · 断网可用</span>
+</header>
+
+<main>
+  <div>
+    <section class="card">
+      <h2>图片列表 <small id="count">0 页</small></h2>
+      <div id="drop">
+        <div class="big">＋</div>
+        <div class="t1">拖入图片或点击选择</div>
+        <div class="t2">JPG / PNG / WebP，可多选</div>
+      </div>
+      <input id="file" type="file" accept="image/*" multiple>
+      <ul id="list"></ul>
+      <div class="page-tools">
+        <button class="mini" id="rotL" title="当前页左转90°">↶ 左转</button>
+        <button class="mini" id="rotR" title="当前页右转90°">↷ 右转</button>
+        <button class="mini" id="cropClear" title="清除手动裁切框">清除裁切</button>
+        <button class="mini" id="deskewOne" title="自动拉平文字倾斜">自动纠偏</button>
+        <button class="mini" id="autoCropOne" title="自动识别纸张四角并拉正">自动裁边</button>
+        <button class="mini" id="undoGeo" title="撤销当前页旋转/裁切/纠偏">还原几何</button>
+      </div>
+      <p id="status"></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>实时预览 <small>在预览图上拖动可手动裁切</small></h2>
+    <div class="preview-wrap" id="wrap">
+      <div class="empty">还没有图片<br>先添加图片，即可看到扫描效果</div>
+    </div>
+  </section>
+
+  <div>
+    <section class="card">
+      <h2>扫描优化</h2>
+      <button class="btn btn-ghost" id="auto">✦ 一键自动优化（全部页）</button>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-ghost" id="deskewAll">全部页纠偏</button>
+        <button class="btn btn-ghost" id="autoCropAll">全部页裁边</button>
+      </div>
+      <div class="group" style="margin-top:12px">
+        <div class="label">一键预设</div>
+        <div class="chips" id="presets">
+          <button class="chip on" data-preset="standard">标准扫描</button>
+          <button class="chip" data-preset="paper">纸质文档</button>
+          <button class="chip" data-preset="bw">黑白文字</button>
+          <button class="chip" data-preset="soft">柔和</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">扫描模式</div>
+        <div class="chips" id="modes">
+          <button class="chip on" data-mode="color">增强彩色</button>
+          <button class="chip" data-mode="gray">灰度</button>
+          <button class="chip" data-mode="bw">黑白</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">纸张底色</div>
+        <div class="chips" id="papers">
+          <button class="chip on" data-paper="white">纯白</button>
+          <button class="chip" data-paper="xuan">宣纸</button>
+          <button class="chip" data-paper="cream">米黄</button>
+          <button class="chip" data-paper="gray">浅灰</button>
+        </div>
+      </div>
+      <div class="group" id="sliders"></div>
+    </section>
+
+    <section class="card">
+      <h2>版面与输出</h2>
+      <div class="group">
+        <div class="label">PDF 页面尺寸</div>
+        <div class="chips" id="sizes">
+          <button class="chip on" data-size="A4">A4</button>
+          <button class="chip" data-size="Letter">Letter</button>
+          <button class="chip" data-size="original">原图比例</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">方向</div>
+        <div class="chips" id="orients">
+          <button class="chip on" data-orient="auto">自动</button>
+          <button class="chip" data-orient="portrait">纵向</button>
+          <button class="chip" data-orient="landscape">横向</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">每页拼图</div>
+        <div class="chips" id="ups">
+          <button class="chip on" data-up="1">1 张/页</button>
+          <button class="chip" data-up="2">2 张/页</button>
+          <button class="chip" data-up="4">4 张/页</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="label">缩放方式</div>
+        <div class="chips" id="fits">
+          <button class="chip on" data-fit="contain">适应留白</button>
+          <button class="chip" data-fit="cover">铺满裁切</button>
+        </div>
+      </div>
+      <div class="group" id="marginSlider"></div>
+      <div class="group">
+        <div class="label">JPEG 画质（影响清晰度与体积）</div>
+        <select id="quality">
+          <option value="0.6">0.60 · 最小体积</option>
+          <option value="0.75">0.75 · 较小</option>
+          <option value="0.85" selected>0.85 · 均衡</option>
+          <option value="0.92">0.92 · 高清</option>
+          <option value="0.98">0.98 · 近无损</option>
+        </select>
+      </div>
+      <div class="group">
+        <div class="label">水印文字（留空则不加）</div>
+        <input id="watermark" type="text" placeholder="例如：仅供内部使用">
+        <div class="inline" style="margin-top:6px">
+          <label>位置</label>
+          <select id="wmPos"><option value="bottom">右下角</option><option value="center">居中平铺</option><option value="top">左上角</option></select>
+          <label>透明度</label>
+          <input id="wmAlpha" type="range" min="5" max="60" value="18" style="width:70px">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="pageNum"> 添加页码（第 X 页 / 共 N 页）</label>
+      <label class="check"><input type="checkbox" id="encryptOn"> 设置 PDF 打开密码</label>
+      <div id="pwBox" style="display:none;margin-top:6px">
+        <input id="pdfPw" type="password" placeholder="输入打开密码">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>离线 OCR · 文字识别 <small id="ocrState">未加载</small></h2>
+      <div class="note">识别在本机运行，不上传图片。需同目录存在 <b>ocr/</b> 文件夹；若双击打开时浏览器禁止本地 Worker，请在该目录运行 <code>python3 -m http.server 8000</code> 后访问 <code>http://localhost:8000</code>。</div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-ghost" id="ocrOne">识别当前页</button>
+        <button class="btn btn-ghost" id="ocrAll">识别全部页</button>
+      </div>
+      <div class="bar" id="ocrBar"><i></i></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="ocrTxt" disabled>导出 TXT</button>
+        <button class="btn btn-ghost" id="ocrCsv" disabled>表格 → CSV</button>
+      </div>
+      <label class="check"><input type="checkbox" id="searchable"> 导出可搜索 PDF（叠加隐藏文字层）</label>
+      <div id="ocrPreview" class="note" style="max-height:110px;overflow:auto;display:none;white-space:pre-wrap"></div>
+    </section>
+
+    <section class="card">
+      <button class="btn btn-primary" id="export" disabled>生成并下载 PDF</button>
+      <div class="foot">纯本地运行 · 无任何网络请求</div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  // ================= 参数 =================
+  var SLIDERS = [
+    {key:"shadow",    name:"去阴影",     min:0,   max:100, def:80},
+    {key:"brightness",name:"亮度",       min:-60, max:60,  def:0},
+    {key:"contrast",  name:"对比度",     min:-60, max:100, def:52},
+    {key:"whitebal",  name:"白平衡",     min:-100,max:100, def:0},
+    {key:"ink",       name:"墨色加深",   min:0,   max:100, def:0},
+    {key:"sharpen",   name:"锐化",       min:0,   max:100, def:40},
+    {key:"grain",     name:"纸面颗粒",   min:0,   max:100, def:12},
+    {key:"vignette",  name:"边缘暗角",   min:0,   max:100, def:8},
+    {key:"moire",     name:"去摩尔纹",   min:0,   max:100, def:0},
+    {key:"crease",    name:"去折痕",     min:0,   max:100, def:0}
+  ];
+  var PAPERS = {white:[255,255,255], xuan:[247,243,232], cream:[245,236,215], gray:[242,242,242]};
+  var PRESETS = {
+    standard:{shadow:80,brightness:0,contrast:52,whitebal:0,ink:0,sharpen:40,grain:12,vignette:8,mode:"color",paper:"white"},
+    paper:   {shadow:85,brightness:4,contrast:45,whitebal:0,ink:8,sharpen:25,grain:20,vignette:14,mode:"color",paper:"cream"},
+    bw:      {shadow:90,brightness:0,contrast:65,whitebal:0,ink:35,sharpen:55,grain:6,vignette:4,mode:"bw",paper:"white"},
+    soft:    {shadow:60,brightness:6,contrast:25,whitebal:0,ink:0,sharpen:15,grain:8,vignette:0,mode:"color",paper:"xuan"}
+  };
+  var P = Object.assign({size:"A4", orient:"auto", up:1, fit:"contain", margin:36, quality:0.85,
+                         watermark:"", wmPos:"bottom", wmAlpha:18, pageNum:false, encrypt:false,
+                         searchable:false}, PRESETS.standard);
+  var SIZES = {A4:[595.28,841.89], Letter:[612,792]};
+  var DPI_SCALE = 1240/595.28;
+  var MAX_SRC = 1800;
+
+  var pages = [];
+  var active = -1, renderTimer = null, ocrWorker = null, ocrLoading = false;
+  var $ = function(id){ return document.getElementById(id); };
+  var drop=$("drop"), fileInput=$("file"), listEl=$("list"), wrap=$("wrap"),
+      statusEl=$("status"), slidersEl=$("sliders"), exportBtn=$("export"),
+      previewBox=null, cropOverlay=null, drawing=null;
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function makeCanvas(w,h){ var c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
+  function setStatus(s){ statusEl.textContent=s; }
+
+  // ================= UI =================
+  var sliderInputs={};
+  SLIDERS.forEach(function(s){
+    var d=document.createElement("div"); d.className="slider";
+    d.innerHTML='<div class="row"><span>'+s.name+'</span><span id="v_'+s.key+'"></span></div>'+
+                '<input type="range" id="r_'+s.key+'" min="'+s.min+'" max="'+s.max+'" value="'+s.def+'">';
+    slidersEl.appendChild(d);
+    var inp=$("r_"+s.key); sliderInputs[s.key]=inp;
+    inp.addEventListener("input",function(){ P[s.key]=Number(inp.value); $("v_"+s.key).textContent=inp.value; clearPreset(); scheduleRender(); });
+  });
+  (function(){
+    var d=document.createElement("div"); d.className="slider";
+    d.innerHTML='<div class="row"><span>页面留白</span><span id="v_margin"></span></div>'+
+                '<input type="range" id="r_margin" min="0" max="90" value="36">';
+    $("marginSlider").appendChild(d);
+    $("r_margin").addEventListener("input",function(){ P.margin=Number(this.value); $("v_margin").textContent=this.value; scheduleRender(); });
+  })();
+  function syncUI(){
+    SLIDERS.forEach(function(s){ sliderInputs[s.key].value=P[s.key]; $("v_"+s.key).textContent=P[s.key]; });
+    $("r_margin").value=P.margin; $("v_margin").textContent=P.margin;
+    setChip("modes","mode",P.mode); setChip("papers","paper",P.paper);
+    setChip("sizes","size",P.size); setChip("orients","orient",P.orient);
+    setChip("ups","up",String(P.up)); setChip("fits","fit",P.fit);
+    $("quality").value=String(P.quality); $("watermark").value=P.watermark;
+    $("wmPos").value=P.wmPos; $("wmAlpha").value=P.wmAlpha;
+    $("pageNum").checked=P.pageNum; $("encryptOn").checked=P.encrypt;
+    $("pwBox").style.display=P.encrypt?"block":"none";
+    $("searchable").checked=P.searchable;
+  }
+  function setChip(gid,attr,val){
+    var els=$(gid).querySelectorAll(".chip");
+    for(var i=0;i<els.length;i++) els[i].classList.toggle("on", els[i].getAttribute("data-"+attr)===String(val));
+  }
+  function clearPreset(){ var e=$("presets").querySelectorAll(".chip"); for(var i=0;i<e.length;i++) e[i].classList.remove("on"); }
+  syncUI();
+
+  function bindChips(gid,attr,key,cb){
+    $(gid).addEventListener("click",function(e){
+      var b=e.target.closest(".chip"); if(!b) return;
+      var v=b.getAttribute("data-"+attr);
+      P[key]=(key==="up")?Number(v):v;
+      setChip(gid,attr,P[key]); if(cb) cb(); scheduleRender();
+    });
+  }
+  bindChips("presets","preset",null,function(){
+    var n=$("presets").querySelector(".chip.on"); if(n) Object.assign(P,PRESETS[n.getAttribute("data-preset")]);
+    syncUI();
+    var e=$("presets").querySelectorAll(".chip"); for(var i=0;i<e.length;i++) e[i].classList.toggle("on",e[i]===n);
+  });
+  bindChips("modes","mode","mode"); bindChips("papers","paper","paper");
+  bindChips("sizes","size","size"); bindChips("orients","orient","orient");
+  bindChips("ups","up","up"); bindChips("fits","fit","fit");
+  $("quality").addEventListener("change",function(){ P.quality=Number(this.value); });
+  $("watermark").addEventListener("input",function(){ P.watermark=this.value; scheduleRender(); });
+  $("wmPos").addEventListener("change",function(){ P.wmPos=this.value; scheduleRender(); });
+  $("wmAlpha").addEventListener("input",function(){ P.wmAlpha=Number(this.value); scheduleRender(); });
+  $("pageNum").addEventListener("change",function(){ P.pageNum=this.checked; scheduleRender(); });
+  $("encryptOn").addEventListener("change",function(){ P.encrypt=this.checked; $("pwBox").style.display=P.encrypt?"block":"none"; });
+  $("searchable").addEventListener("change",function(){ P.searchable=this.checked; });
+
+  // ================= 导入与列表 =================
+  drop.addEventListener("click",function(){ fileInput.click(); });
+  fileInput.addEventListener("change",function(){ addFiles(this.files); this.value=""; });
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop",function(e){ if(e.dataTransfer) addFiles(e.dataTransfer.files); });
+  function addFiles(files){
+    var arr=Array.prototype.slice.call(files||[]).filter(function(f){ return /^image\//.test(f.type); });
+    if(!arr.length) return;
+    var pending=arr.length;
+    arr.forEach(function(f){
+      var reader=new FileReader();
+      reader.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+          pages.push({name:f.name||"图片",img:img,rot:0,crop:null,quad:null,deskew:0,ocr:null});
+          if(active<0) active=0;
+          if(--pending===0){ renderList(); scheduleRender(); }
+        };
+        img.onerror=function(){ if(--pending===0){ renderList(); scheduleRender(); } };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+  function renderList(){
+    listEl.innerHTML="";
+    pages.forEach(function(p,i){
+      var li=document.createElement("li"); if(i===active) li.className="active";
+      var im=document.createElement("img"); im.src=p.img.src;
+      var nm=document.createElement("span"); nm.className="name"; nm.textContent=(i+1)+". "+p.name;
+      var tags=[]; if(p.rot) tags.push(p.rot+"°"); if(p.crop||p.quad) tags.push("裁"); if(p.deskew) tags.push("正"); if(p.ocr) tags.push("字");
+      var bd=document.createElement("span"); bd.className="badges"; bd.textContent=tags.join(" ");
+      var ops=document.createElement("span"); ops.className="ops";
+      ops.innerHTML='<button data-act="up" title="上移">↑</button><button data-act="down" title="下移">↓</button><button data-act="del" title="删除">×</button>';
+      li.appendChild(im); li.appendChild(nm); li.appendChild(bd); li.appendChild(ops);
+      li.addEventListener("click",function(e){
+        var b=e.target.closest("button");
+        if(b){
+          var act=b.getAttribute("data-act");
+          if(act==="del") pages.splice(i,1);
+          else if(act==="up"&&i>0){ var t=pages[i-1]; pages[i-1]=pages[i]; pages[i]=t; active=i-1; }
+          else if(act==="down"&&i<pages.length-1){ var t2=pages[i+1]; pages[i+1]=pages[i]; pages[i]=t2; active=i+1; }
+          e.stopPropagation(); if(active>=pages.length) active=pages.length-1;
+          renderList(); scheduleRender(); return;
+        }
+        active=i; renderList(); scheduleRender();
+      });
+      listEl.appendChild(li);
+    });
+    $("count").textContent=pages.length+" 页";
+    exportBtn.disabled=pages.length===0;
+    var anyOCR=pages.some(function(p){return !!p.ocr;});
+    $("ocrTxt").disabled=!anyOCR; $("ocrCsv").disabled=!anyOCR;
+  }
+
+  // ================= 单页几何操作 =================
+  function cur(){ return active>=0?pages[active]:null; }
+  function rotateCur(dir){ var p=cur(); if(!p)return; p.rot=(p.rot+dir+360)%360; p.crop=null; p.quad=null; renderList(); scheduleRender(); }
+  $("rotL").addEventListener("click",function(){ rotateCur(-90); });
+  $("rotR").addEventListener("click",function(){ rotateCur(90); });
+  $("cropClear").addEventListener("click",function(){ var p=cur(); if(!p)return; p.crop=null; p.quad=null; renderList(); scheduleRender(); });
+  $("undoGeo").addEventListener("click",function(){ var p=cur(); if(!p)return; p.rot=0; p.crop=null; p.quad=null; p.deskew=0; renderList(); scheduleRender(); });
+  $("deskewOne").addEventListener("click",function(){
+    var p=cur(); if(!p)return;
+    var ang=detectSkewAngle(geoBase(p)); p.deskew=ang; renderList(); scheduleRender();
+    setStatus("自动纠偏 "+ang.toFixed(1)+"°，可在「还原几何」撤销");
+  });
+  $("autoCropOne").addEventListener("click",function(){
+    var p=cur(); if(!p)return;
+    var q=detectPaperQuad(geoBase(p));
+    if(q){ p.quad=q; p.crop=null; renderList(); scheduleRender(); setStatus("已识别纸张四角并透视拉正"); }
+    else setStatus("未找到清晰纸张边界，请手动在预览图上拖框裁切");
+  });
+  $("deskewAll").addEventListener("click",function(){
+    if(!pages.length) return;
+    pages.forEach(function(p){ p.deskew=detectSkewAngle(geoBase(p)); });
+    renderList(); scheduleRender(); setStatus("已对全部 "+pages.length+" 页执行自动纠偏");
+  });
+  $("autoCropAll").addEventListener("click",function(){
+    if(!pages.length) return;
+    var ok=0;
+    pages.forEach(function(p){ var q=detectPaperQuad(geoBase(p)); if(q){ p.quad=q; p.crop=null; ok++; } });
+    renderList(); scheduleRender(); setStatus("已自动裁边 "+ok+"/"+pages.length+" 页（未识别的可手动拖框）");
+  });
+
+  // ================= 几何算法 =================
+  function rotateCanvas(c,deg){
+    if(!deg) return c;
+    var rad=deg*Math.PI/180,w=c.width,h=c.height;
+    var out=makeCanvas(Math.round(Math.abs(w*Math.cos(rad))+Math.abs(h*Math.sin(rad))),
+                       Math.round(Math.abs(w*Math.sin(rad))+Math.abs(h*Math.cos(rad))));
+    var ctx=out.getContext("2d");
+    ctx.translate(out.width/2,out.height/2); ctx.rotate(rad); ctx.drawImage(c,-w/2,-h/2);
+    return out;
+  }
+  function geoBase(p){
+    var r=Math.min(1,MAX_SRC/Math.max(p.img.naturalWidth,p.img.naturalHeight));
+    var c=makeCanvas(Math.round(p.img.naturalWidth*r),Math.round(p.img.naturalHeight*r));
+    c.getContext("2d").drawImage(p.img,0,0,c.width,c.height);
+    c=rotateCanvas(c,p.rot||0);
+    if(p.deskew) c=rotateCanvas(c,p.deskew);
+    return c;
+  }
+  function solve8(A,b){
+    var M=A.map(function(row,i){return row.concat([b[i]]);});
+    for(var col=0;col<8;col++){
+      var piv=col; for(var r=col+1;r<8;r++) if(Math.abs(M[r][col])>Math.abs(M[piv][col])) piv=r;
+      if(Math.abs(M[piv][col])<1e-10) return null;
+      var t=M[col];M[col]=M[piv];M[piv]=t;
+      var pv=M[col][col]; for(var c=col;c<=8;c++) M[col][c]/=pv;
+      for(var r2=0;r2<8;r2++) if(r2!==col){
+        var f=M[r2][col]; if(!f)continue;
+        for(var c3=col;c3<=8;c3++) M[r2][c3]-=f*M[col][c3];
+      }
+    }
+    return M.map(function(row){return row[8];});
+  }
+  function warpQuad(c,quad){
+    var w=c.width,h=c.height,q=quad.map(function(pt){return [pt[0]*w,pt[1]*h];});
+    var top=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]), bot=Math.hypot(q[2][0]-q[3][0],q[2][1]-q[3][1]);
+    var left=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]), right=Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1]);
+    var ow=Math.max(32,Math.round((top+bot)/2)), oh=Math.max(32,Math.round((left+right)/2));
+    var dst=[[0,0],[ow-1,0],[ow-1,oh-1],[0,oh-1]],A=[],b=[];
+    for(var i=0;i<4;i++){
+      var x=dst[i][0],y=dst[i][1],u=q[i][0],v=q[i][1];
+      A.push([x,y,1,0,0,0,-u*x,-u*y]); b.push(u);
+      A.push([0,0,0,x,y,1,-v*x,-v*y]); b.push(v);
+    }
+    var H=solve8(A,b); if(!H) return c;
+    var src=c.getContext("2d").getImageData(0,0,w,h).data;
+    var out=makeCanvas(ow,oh),octx=out.getContext("2d"),od=octx.createImageData(ow,oh),d=od.data;
+    for(var yy=0;yy<oh;yy++) for(var xx=0;xx<ow;xx++){
+      var den=H[6]*xx+H[7]*yy+1;
+      var sx=(H[0]*xx+H[1]*yy+H[2])/den, sy=(H[3]*xx+H[4]*yy+H[5])/den;
+      var o=(yy*ow+xx)*4;
+      if(sx<0||sy<0||sx>=w-1||sy>=h-1){ d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=255; continue; }
+      var x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0;
+      var i00=(y0*w+x0)*4,i10=i00+4,i01=i00+w*4,i11=i01+4;
+      for(var ch=0;ch<3;ch++) d[o+ch]=src[i00+ch]*(1-fx)*(1-fy)+src[i10+ch]*fx*(1-fy)+src[i01+ch]*(1-fx)*fy+src[i11+ch]*fx*fy;
+      d[o+3]=255;
+    }
+    octx.putImageData(od,0,0);
+    return out;
+  }
+  function detectPaperQuad(src){
+    var S=300,r=Math.min(1,S/Math.max(src.width,src.height));
+    var w=Math.max(1,Math.round(src.width*r)),h=Math.max(1,Math.round(src.height*r));
+    var c=makeCanvas(w,h),ctx=c.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(src,0,0,w,h);
+    var d=ctx.getImageData(0,0,w,h).data,lum=new Float32Array(w*h);
+    for(var i=0;i<w*h;i++){ var k=i*4; lum[i]=0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]; }
+    var sorted=Array.prototype.slice.call(lum).sort(function(a,b){return a-b;});
+    var hi=sorted[Math.floor(sorted.length*0.85)],lo=sorted[Math.floor(sorted.length*0.15)];
+    if(hi-lo<25) return null;
+    var thr=lo+(hi-lo)*0.58,best=null;
+    for(var pass=0;pass<2;pass++){
+      var mask=new Uint8Array(w*h),cnt=0;
+      for(var j=0;j<w*h;j++){ var v=pass===0?(lum[j]>thr):(lum[j]<thr); if(v){mask[j]=1;cnt++;} }
+      if(cnt<w*h*0.12||cnt>w*h*0.96) continue;
+      var dil=new Uint8Array(w*h),ero=new Uint8Array(w*h);
+      for(var y=1;y<h-1;y++) for(var x=1;x<w-1;x++){
+        var any=0,all=1;
+        for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var m=mask[(y+dy)*w+x+dx]; if(m)any=1; else all=0; }
+        dil[y*w+x]=any; ero[y*w+x]=all;
+      }
+      mask=ero;
+      var vals=[]; for(var yy=0;yy<h;yy++) for(var xx=0;xx<w;xx++) if(mask[yy*w+xx]) vals.push([xx,yy]);
+      if(vals.length<100) continue;
+      var tl=pickExtreme(vals,function(p){return p[0]+p[1];},function(a,b){return a<b;});
+      var br=pickExtreme(vals,function(p){return p[0]+p[1];},function(a,b){return a>b;});
+      var tr=pickExtreme(vals,function(p){return p[0]-p[1];},function(a,b){return a>b;});
+      var bl=pickExtreme(vals,function(p){return p[0]-p[1];},function(a,b){return a<b;});
+      var q=[tl,tr,br,bl],area=Math.abs(quadArea(q))/(w*h);
+      var ordered=(tl[0]<tr[0]&&bl[0]<br[0]&&tl[1]<bl[1]&&tr[1]<br[1]);
+      if(area>0.28&&ordered){
+        var e1=Math.min(Math.hypot(tr[0]-tl[0],tr[1]-tl[1]),Math.hypot(bl[0]-br[0],bl[1]-br[1]));
+        var e2=Math.max(1,Math.max(Math.hypot(bl[0]-tl[0],bl[1]-tl[1]),Math.hypot(br[0]-tr[0],br[1]-tr[1])));
+        var score=area-(e1/e2)*0.15;
+        if(!best||score>best.score) best={score:score,quad:q.map(function(p){return [p[0]/w,p[1]/h];})};
+      }
+    }
+    return best?best.quad:null;
+  }
+  function pickExtreme(arr,fn,cmp){ var b=arr[0],bv=fn(b); for(var i=1;i<arr.length;i++){ var v=fn(arr[i]); if(cmp(v,bv)){bv=v;b=arr[i];} } return b; }
+  function quadArea(q){ var s=0; for(var i=0;i<4;i++){ var a=q[i],b=q[(i+1)%4]; s+=a[0]*b[1]-b[0]*a[1]; } return s/2; }
+  function detectSkewAngle(src){
+    var S=260,r=Math.min(1,S/Math.max(src.width,src.height));
+    var c=makeCanvas(Math.max(1,Math.round(src.width*r)),Math.max(1,Math.round(src.height*r)));
+    c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+    var best=-1,angBest=0,zeroScore=0;
+    for(var ang=-8;ang<=8;ang+=0.5){
+      var rc=rotateCanvas(c,ang),rd=rc.getContext("2d",{willReadFrequently:true}).getImageData(0,0,rc.width,rc.height).data;
+      var row=new Float32Array(rc.height);
+      for(var y=0;y<rc.height;y+=2){
+        var s=0; for(var x=0;x<rc.width;x+=2){ var k=(y*rc.width+x)*4; var l=0.299*rd[k]+0.587*rd[k+1]+0.114*rd[k+2]; if(l<170) s+=170-l; }
+        row[y]=s;
+      }
+      var score=0; for(var yy=2;yy<rc.height;yy+=2) score+=Math.abs(row[yy]-row[yy-2]);
+      if(ang===0) zeroScore=score;
+      if(score>best){ best=score; angBest=ang; }
+    }
+    return (Math.abs(angBest)<0.5||best<zeroScore*1.08)?0:angBest;
+  }
+
+  // ================= 图像增强 =================
+  function lightField(data,w,h){
+    var gw=32,gh=32,grid=new Float32Array(gw*gh),cw=w/gw,ch=h/gh,vals=[];
+    for(var gy=0;gy<gh;gy++) for(var gx=0;gx<gw;gx++){
+      vals.length=0;
+      var x0=Math.floor(gx*cw),x1=Math.min(w,Math.ceil((gx+1)*cw));
+      var y0=Math.floor(gy*ch),y1=Math.min(h,Math.ceil((gy+1)*ch));
+      var sx=Math.max(1,Math.floor((x1-x0)/12)),sy=Math.max(1,Math.floor((y1-y0)/12));
+      for(var y=y0;y<y1;y+=sy) for(var x=x0;x<x1;x+=sx){ var k=(y*w+x)*4; vals.push(0.299*data[k]+0.587*data[k+1]+0.114*data[k+2]); }
+      if(!vals.length){ grid[gy*gw+gx]=240; continue; }
+      vals.sort(function(a,b){return a-b;});
+      grid[gy*gw+gx]=vals[Math.min(vals.length-1,Math.floor(vals.length*0.88))];
+    }
+    var sm=new Float32Array(gw*gh);
+    for(var y2=0;y2<gh;y2++) for(var x2=0;x2<gw;x2++){
+      var s=0,c=0;
+      for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ s+=grid[clamp(y2+dy,0,gh-1)*gw+clamp(x2+dx,0,gw-1)];c++; }
+      sm[y2*gw+x2]=s/c;
+    }
+    return {g:sm,gw:gw,gh:gh};
+  }
+  function sampleField(f,u,v){
+    var fx=clamp(u,0,1)*(f.gw-1),fy=clamp(v,0,1)*(f.gh-1);
+    var x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(f.gw-1,x0+1),y1=Math.min(f.gh-1,y0+1),tx=fx-x0,ty=fy-y0;
+    var a=f.g[y0*f.gw+x0],b=f.g[y0*f.gw+x1],c=f.g[y1*f.gw+x0],d=f.g[y1*f.gw+x1];
+    return (a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;
+  }
+  function median3(buf,w,h,x,y,ch){
+    var a=[];
+    for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++) a.push(buf[(clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1))*3+ch]);
+    a.sort(function(p,q){return p-q;}); return a[4];
+  }
+  function processCanvas(p){
+    var img=geoBase(p);
+    if(p.quad) img=warpQuad(img,p.quad);
+    if(p.crop){
+      var cx=Math.round(clamp(p.crop.x,0,1)*img.width),cy=Math.round(clamp(p.crop.y,0,1)*img.height);
+      var cw=Math.max(1,Math.round(clamp(p.crop.w,0.01,1)*img.width)),ch=Math.max(1,Math.round(clamp(p.crop.h,0.01,1)*img.height));
+      var cc=makeCanvas(cw,ch); cc.getContext("2d").drawImage(img,cx,cy,cw,ch,0,0,cw,ch); img=cc;
+    }
+    var w=img.width,h=img.height,c=makeCanvas(w,h),ctx=c.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(img,0,0,w,h);
+    var id=ctx.getImageData(0,0,w,h),d=id.data;
+
+    if(P.moire>0){
+      var mk=P.moire/100,orig=new Float32Array(d.length);
+      for(var m=0;m<d.length;m++) orig[m]=d[m];
+      for(var my=0;my<h;my++) for(var mx=0;mx<w;mx++){
+        var o=(my*w+mx)*4;
+        for(var ch=0;ch<3;ch++){
+          var arr=[];
+          for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++) arr.push(orig[((clamp(my+dy,0,h-1)*w+clamp(mx+dx,0,w-1))*4)+ch]);
+          arr.sort(function(a,b){return a-b;});
+          d[o+ch]=orig[o+ch]*(1-mk)+arr[4]*mk;
+        }
+      }
+    }
+    var field=P.shadow>0?lightField(d,w,h):null;
+    var shadowK=P.shadow/100,wbK=P.whitebal/100,contrastK=1+P.contrast/100,bright=P.brightness;
+    var inkK=P.ink/100,sharpK=P.sharpen/100*1.2,grainK=P.grain/100*14,
+        vigK=P.vignette/100*0.32,creaseK=P.crease/100*0.85;
+    var paper=PAPERS[P.paper]||PAPERS.white;
+    var sr=0,sg=0,sb=0,cnt=0;
+    for(var i=0;i<d.length;i+=16){
+      var lum=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+      if(lum>150){ sr+=d[i];sg+=d[i+1];sb+=d[i+2];cnt++; }
+    }
+    var wbR=1,wbG=1,wbB=1;
+    if(cnt>20){ var avg=(sr+sg+sb)/(3*cnt); wbR=1+wbK*(avg/sr-1); wbG=1+wbK*(avg/sg-1); wbB=1+wbK*(avg/sb-1); }
+    var buf=new Float32Array(w*h*3);
+    for(var pos=0,q=0;pos<d.length;pos+=4,q+=3){
+      var u=(pos/4)%w/w,v=Math.floor((pos/4)/w)/h,mul=1;
+      if(field){ var bg=Math.max(60,sampleField(field,u,v)); mul=clamp(1+shadowK*(245/bg-1),0.6,3.2); }
+      var r=d[pos]*mul*wbR,g=d[pos+1]*mul*wbG,b=d[pos+2]*mul*wbB;
+      r=(r-128)*contrastK+128+bright;g=(g-128)*contrastK+128+bright;b=(b-128)*contrastK+128+bright;
+      r=clamp(r,0,255);g=clamp(g,0,255);b=clamp(b,0,255);
+      if(inkK>0){ var ip=1+inkK*0.75; r=255*Math.pow(r/255,ip);g=255*Math.pow(g/255,ip);b=255*Math.pow(b/255,ip); }
+      buf[q]=r;buf[q+1]=g;buf[q+2]=b;
+    }
+    if(creaseK>0){
+      var cp=new Float32Array(buf);
+      for(var cy=1;cy<h-1;cy++) for(var cx=1;cx<w-1;cx++){
+        var ci=(cy*w+cx)*3,lv=0.299*cp[ci]+0.587*cp[ci+1]+0.114*cp[ci+2];
+        var mv=(median3(cp,w,h,cx,cy,0)+median3(cp,w,h,cx,cy,1)+median3(cp,w,h,cx,cy,2))/3;
+        if(mv-lv>28){
+          var f=clamp((mv-lv-28)/70,0,1)*creaseK;
+          buf[ci]=cp[ci]*(1-f)+mv*f;buf[ci+1]=cp[ci+1]*(1-f)+mv*f;buf[ci+2]=cp[ci+2]*(1-f)+mv*f;
+        }
+      }
+    }
+    var seed=1234567;
+    for(var y=0;y<h;y++) for(var x=0;x<w;x++){
+      var idx=(y*w+x)*3,R=buf[idx],G=buf[idx+1],B=buf[idx+2];
+      if(sharpK>0){
+        var br=0,bg=0,bb=0,n=0;
+        for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){
+          var ni=(clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1))*3;
+          br+=buf[ni];bg+=buf[ni+1];bb+=buf[ni+2];n++;
+        }
+        R=clamp(R+sharpK*(R-br/n),0,255);G=clamp(G+sharpK*(G-bg/n),0,255);B=clamp(B+sharpK*(B-bb/n),0,255);
+      }
+      var lum2=0.299*R+0.587*G+0.114*B;
+      if(P.mode==="gray") R=G=B=lum2;
+      else if(P.mode==="bw"){
+        var bl=field?sampleField(field,x/w,y/h):245;
+        R=G=B=lum2<clamp(bl*0.68+(100-P.contrast)*0.35,110,210)?0:255;
+      }
+      R*=paper[0]/255;G*=paper[1]/255;B*=paper[2]/255;
+      if(grainK>0){
+        seed=(seed*1103515245+12345)&0x7fffffff;
+        var no=((seed/0x7fffffff)-0.5)*2*grainK;
+        R=clamp(R+no,0,255);G=clamp(G+no,0,255);B=clamp(B+no,0,255);
+      }
+      if(vigK>0){
+        var ux=(x/w-0.5)*2,uy=(y/h-0.5)*2,rad=Math.sqrt(ux*ux+uy*uy)/1.414;
+        var f=1-vigK*Math.pow(clamp((rad-0.45)/0.55,0,1),1.6);
+        R*=f;G*=f;B*=f;
+      }
+      var o=(y*w+x)*4; d[o]=R;d[o+1]=G;d[o+2]=B;d[o+3]=255;
+    }
+    ctx.putImageData(id,0,0);
+    return c;
+  }
+
+  // ================= 排版 =================
+  function getPageSize(){
+    var pw,ph;
+    if(P.size==="original"){
+      var src=pages.length?pages[0].img:null;
+      var ratio=src?(src.naturalWidth/src.naturalHeight):0.707;
+      pw=Math.min(842,Math.max(360,595.28*ratio)); ph=pw/ratio;
+      if(ph>1190){ ph=1190; pw=ph*ratio; }
+    }else{ var s=SIZES[P.size]||SIZES.A4; pw=s[0]; ph=s[1]; }
+    if(P.orient==="portrait"&&pw>ph){ var t=pw;pw=ph;ph=t; }
+    if(P.orient==="landscape"&&ph>pw){ var t2=pw;pw=ph;ph=t2; }
+    return [pw,ph];
+  }
+  function composePages(processedList,forceOne){
+    var pt=getPageSize(),pw=pt[0],ph=pt[1];
+    var W=Math.round(pw*DPI_SCALE),H=Math.round(ph*DPI_SCALE);
+    var per=forceOne?1:P.up,groups=[];
+    for(var i=0;i<processedList.length;i+=per) groups.push(processedList.slice(i,i+per));
+    var paper=PAPERS[P.paper]||PAPERS.white;
+    return groups.map(function(items,gi){
+      var c=makeCanvas(W,H),ctx=c.getContext("2d");
+      ctx.fillStyle="rgb("+paper.join(",")+")"; ctx.fillRect(0,0,W,H);
+      var cols=per===1?1:2,rows=Math.ceil(items.length/cols);
+      var m=P.margin*DPI_SCALE*(per===1?1:0.6),gap=per===1?0:m*0.5;
+      var cellW=(W-2*m-gap*(cols-1))/cols,cellH=(H-2*m-gap*(rows-1))/rows;
+      var rects=[];
+      items.forEach(function(it,k){
+        var col=k%cols,row=Math.floor(k/cols),cx=m+col*(cellW+gap),cy=m+row*(cellH+gap);
+        var sc=P.fit==="cover"?Math.max(cellW/it.canvas.width,cellH/it.canvas.height)
+                              :Math.min(cellW/it.canvas.width,cellH/it.canvas.height);
+        var dw=it.canvas.width*sc,dh=it.canvas.height*sc,dx=cx+(cellW-dw)/2,dy=cy+(cellH-dh)/2;
+        ctx.save(); ctx.beginPath(); ctx.rect(cx,cy,cellW,cellH); ctx.clip();
+        ctx.drawImage(it.canvas,dx,dy,dw,dh); ctx.restore();
+        rects.push({x:dx/W,y:dy/H,w:dw/W,h:dh/H,srcIndex:it.index});
+      });
+      if(P.watermark){
+        ctx.save(); ctx.globalAlpha=P.wmAlpha/100; ctx.fillStyle="#000";
+        ctx.font="bold "+Math.round(W*0.032)+"px sans-serif"; ctx.textBaseline="middle";
+        if(P.wmPos==="center"){
+          ctx.textAlign="center";
+          for(var wy=H*0.15;wy<H;wy+=H*0.22) ctx.fillText(P.watermark,W/2,wy);
+        }else{
+          ctx.textAlign=P.wmPos==="bottom"?"right":"left";
+          ctx.fillText(P.watermark,P.wmPos==="bottom"?W-m*0.6:m*0.6,P.wmPos==="bottom"?H-m*0.6:m*0.6);
+        }
+        ctx.restore();
+      }
+      if(P.pageNum&&!forceOne){
+        ctx.save(); ctx.fillStyle="#555"; ctx.textAlign="center";
+        ctx.font=Math.round(W*0.022)+"px sans-serif";
+        ctx.fillText("第 "+(gi+1)+" 页 / 共 "+groups.length+" 页",W/2,H-m*0.35); ctx.restore();
+      }
+      return {canvas:c,ptW:pw,ptH:ph,rects:rects,W:W,H:H};
+    });
+  }
+
+  // ================= MD5 + RC4 =================
+  function md5(bytes){
+    var K=[],SH=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+    for(var i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*0x100000000)>>>0;
+    var s=[0x67452301,0xefcdab89,0x98badcfe,0x10325476];
+    var len=bytes.length,withOne=new Uint8Array(((len+9+63)>>6)<<6);
+    withOne.set(bytes); withOne[len]=0x80;
+    var bitLen=len*8,dv=new DataView(withOne.buffer);
+    dv.setUint32(withOne.length-8,bitLen>>>0,true);
+    dv.setUint32(withOne.length-4,Math.floor(bitLen/0x100000000)>>>0,true);
+    for(var off=0;off<withOne.length;off+=64){
+      var M=[]; for(var j=0;j<16;j++) M[j]=dv.getUint32(off+j*4,true);
+      var A=s[0],B=s[1],C=s[2],D=s[3];
+      for(var t=0;t<64;t++){
+        var F,g;
+        if(t<16){ F=(B&C)|(~B&D); g=t; }
+        else if(t<32){ F=(D&B)|(~D&C); g=(5*t+1)%16; }
+        else if(t<48){ F=B^C^D; g=(3*t+5)%16; }
+        else { F=C^(B|~D); g=(7*t)%16; }
+        var tmp=(A+F+K[t]+M[g])>>>0,sh=SH[Math.floor(t/16)*4+(t%4)];
+        tmp=((tmp<<sh)|(tmp>>>(32-sh)))>>>0;
+        var oldD=D; D=C;C=B;B=(B+tmp)>>>0;A=oldD;
+      }
+      s[0]=(s[0]+A)>>>0;s[1]=(s[1]+B)>>>0;s[2]=(s[2]+C)>>>0;s[3]=(s[3]+D)>>>0;
+    }
+    var out=new Uint8Array(16),dv2=new DataView(out.buffer);
+    for(var k=0;k<4;k++) dv2.setUint32(k*4,s[k],true);
+    return out;
+  }
+  function rc4(key,data){
+    var S=new Uint8Array(256); for(var i=0;i<256;i++) S[i]=i;
+    var j=0; for(var a=0;a<256;a++){ j=(j+S[a]+key[a%key.length])&255; var t=S[a];S[a]=S[j];S[j]=t; }
+    var out=new Uint8Array(data.length),i2=0,j2=0;
+    for(var n=0;n<data.length;n++){
+      i2=(i2+1)&255;j2=(j2+S[i2])&255;
+      var t2=S[i2];S[i2]=S[j2];S[j2]=t2;
+      out[n]=data[n]^S[(S[i2]+S[j2])&255];
+    }
+    return out;
+  }
+  function ascii(s){ var a=[]; for(var i=0;i<s.length;i++) a.push(s.charCodeAt(i)&255); return new Uint8Array(a); }
+  function concatBytes(arrs){ var n=0;arrs.forEach(function(a){n+=a.length;}); var o=new Uint8Array(n),p=0;arrs.forEach(function(a){o.set(a,p);p+=a.length;}); return o; }
+  function hex(b){ var s=""; for(var i=0;i<b.length;i++) s+=("0"+b[i].toString(16)).slice(-2); return s; }
+  function padPw(pw){
+    var pad=[0x28,0xBF,0x4E,0x5E,0x4E,0x75,0x8A,0x41,0x64,0x00,0x4E,0x56,0xFF,0xFA,0x01,0x08,
+             0x2E,0x2E,0x00,0xB6,0xD0,0x68,0x3E,0x80,0x2F,0x0C,0xA9,0xFE,0x64,0x53,0x69,0x7A];
+    var b=ascii(pw||""); if(b.length>32) b=b.slice(0,32);
+    var out=new Uint8Array(32); out.set(b);
+    for(var k=0;k<32-b.length;k++) out[b.length+k]=pad[k];
+    return out;
+  }
+  function xorI(key,i){ var o=new Uint8Array(key.length); for(var k=0;k<key.length;k++) o[k]=key[k]^i; return o; }
+  function makeEncrypt(userPw){
+    var up=padPw(userPw),op=padPw(userPw);
+    var fileID=md5(concatBytes([up,ascii(String(Date.now()))]));
+    var ownerKey=md5(op),O=rc4(ownerKey,up);
+    for(var i=1;i<=19;i++) O=rc4(xorI(ownerKey,i),O);
+    var P=-4,Pb=new Uint8Array(4); new DataView(Pb.buffer).setInt32(0,P,true);
+    var fileKey=md5(concatBytes([up,O,Pb,fileID])).slice(0,16);
+    for(var r=0;r<50;r++) fileKey=md5(fileKey);
+    var U=rc4(fileKey,md5(concatBytes([padPw(""),fileID])));
+    for(var j=1;j<=19;j++) U=rc4(xorI(fileKey,j),U);
+    U=concatBytes([U,U]);
+    function objKey(num){
+      var b=new Uint8Array(5); b[0]=num&255;b[1]=(num>>8)&255;b[2]=(num>>16)&255;
+      return md5(concatBytes([fileKey,b])).slice(0,16);
+    }
+    return {O:O,U:U,P:P>>>0,fileID:fileID,objKey:objKey};
+  }
+
+  // ================= PDF 生成 =================
+  function b64ToBytes(b64){ var bin=atob(b64),a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
+  function buildPDF(comp,jpegs,opt){
+    var enc=new TextEncoder(),chunks=[],offsets=[0],pos=0;
+    function push(b){ chunks.push(b);pos+=b.length; }
+    function str(s){ push(enc.encode(s)); }
+    function begin(id){ offsets[id]=pos; str(id+" 0 obj\n"); }
+    function end(){ str("\nendobj\n"); }
+    var E=opt.encrypt?makeEncrypt(opt.userPw):null;
+    function pushEnc(id,bytes){ push(E?rc4(E.objKey(id),bytes):bytes); }
+    function pdfStr(id,s){ return E?"<"+hex(rc4(E.objKey(id),ascii(s)))+">":"("+s+")"; }
+
+    str("%PDF-1.4\n"); push(new Uint8Array([0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+    var n=comp.length,nextId=3+n*3;
+    var fontId=0,cidId=0,encId=0;
+    var hasText=!!opt.searchable&&pages.some(function(p){return !!p.ocr;});
+    if(hasText){ fontId=nextId++; cidId=nextId++; }
+    if(E){ encId=nextId++; }
+    var maxId=nextId-1;
+    var pageIds=[],contentIds=[],imageIds=[];
+    for(var i=0;i<n;i++){ pageIds.push(3+i*3);contentIds.push(4+i*3);imageIds.push(5+i*3); }
+
+    begin(1); str("<< /Type /Catalog /Pages 2 0 R >>"); end();
+    begin(2); str("<< /Type /Pages /Kids [");
+    for(var a=0;a<n;a++) str(pageIds[a]+" 0 R ");
+    str("] /Count "+n+" >>"); end();
+
+    for(var j=0;j<n;j++){
+      var pid=pageIds[j],cid=contentIds[j],iid=imageIds[j],ptW=comp[j].ptW,ptH=comp[j].ptH;
+      var res="/XObject << /Im0 "+iid+" 0 R >>"+(hasText?" /Font << /F1 "+fontId+" 0 R >>":"");
+      begin(pid);
+      str("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+ptW.toFixed(2)+" "+ptH.toFixed(2)+"]"+
+          " /Resources << "+res+" >> /Contents "+cid+" 0 R >>"); end();
+      var content="q\n"+ptW.toFixed(2)+" 0 0 "+ptH.toFixed(2)+" 0 0 cm\n/Im0 Do\nQ\n";
+      if(hasText){
+        comp[j].rects.forEach(function(rc){
+          var p=pages[rc.srcIndex]; if(!p||!p.ocr||!p.ocr.words) return;
+          var sw=p.ocr.width||1,sh=p.ocr.height||1;
+          p.ocr.words.forEach(function(w){
+            var x=rc.x+(w.x/sw)*rc.w, y=rc.y+(w.y/sh)*rc.h;
+            var px=x*ptW, py=ptH-(y+(w.h/sh)*rc.h)*ptH;
+            var fs=clamp((w.h/sh)*rc.h*ptH*1.05,6,26);
+            var txt=w.text.replace(/[<>]/g,"").trim(); if(!txt) return;
+            var hu=""; for(var ci=0;ci<txt.length;ci++) hu+=("0000"+txt.charCodeAt(ci).toString(16)).slice(-4);
+            content+="BT /F1 "+fs.toFixed(1)+" Tf 3 Tr 1 0 0 1 "+px.toFixed(1)+" "+py.toFixed(1)+" Tm <"+hu+"> Tj ET\n";
+          });
+        });
+      }
+      var cb=enc.encode(content);
+      begin(cid); str("<< /Length "+cb.length+" >>\nstream\n"); pushEnc(cid,cb); str("\nendstream"); end();
+      var jb=jpegs[j];
+      begin(iid);
+      str("<< /Type /XObject /Subtype /Image /Width "+comp[j].W+" /Height "+comp[j].H+
+          " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jb.length+" >>\nstream\n");
+      pushEnc(iid,jb); str("\nendstream"); end();
+    }
+    if(hasText){
+      begin(fontId);
+      str("<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H /DescendantFonts ["+cidId+" 0 R] >>"); end();
+      begin(cidId);
+      str("<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry "+
+          pdfStr(cidId,"Adobe")+" /Ordering "+pdfStr(cidId,"GB1")+" /Supplement 4 >> /DW 1000 >>"); end();
+    }
+    if(E){
+      begin(encId);
+      str("<< /Filter /Standard /V 2 /R 3 /Length 128 /P "+E.P+
+          " /O <"+hex(E.O)+"> /U <"+hex(E.U)+"> >>"); end();
+    }
+    var xrefPos=pos;
+    str("xref\n0 "+(maxId+1)+"\n0000000000 65535 f \n");
+    for(var k=1;k<=maxId;k++) str(("0000000000"+(offsets[k]||0)).slice(-10)+" 00000 n \n");
+    str("trailer\n<< /Size "+(maxId+1)+" /Root 1 0 R ");
+    if(E) str("/Encrypt "+encId+" 0 R /ID [<"+hex(E.fileID)+"> <"+hex(E.fileID)+">] ");
+    str(">>\nstartxref\n"+xrefPos+"\n%%EOF\n");
+    var out=new Uint8Array(pos),o2=0;
+    chunks.forEach(function(b){ out.set(b,o2); o2+=b.length; });
+    return new Blob([out],{type:"application/pdf"});
+  }
+
+  // ================= 离线 OCR =================
+  function setOcrState(t){ $("ocrState").textContent=t; }
+  async function initOCR(){
+    if(ocrWorker) return ocrWorker;
+    if(ocrLoading) return null;
+    if(typeof Tesseract==="undefined"){
+      setOcrState("未加载（缺 ocr/）");
+      setStatus("未找到离线 OCR 引擎，请确认 HTML 与 ocr/ 文件夹在同一目录");
+      return null;
+    }
+    if(location.protocol==="file:"){
+      setOcrState("需本地服务器");
+      setStatus("浏览器禁止 file:// 下启动本地 Worker，请在文件所在目录运行 python3 -m http.server 8000 后访问 http://localhost:8000");
+      return null;
+    }
+    ocrLoading=true; setOcrState("加载中…");
+    try{
+      ocrWorker=await Tesseract.createWorker("chi_sim+eng",1,{
+        workerPath:"./ocr/worker.min.js",corePath:"./ocr/",langPath:"./ocr/",workerBlobURL:false
+      });
+      setOcrState("就绪（离线）"); return ocrWorker;
+    }catch(err){
+      setOcrState("加载失败"); setStatus("OCR 引擎加载失败："+err.message); return null;
+    }finally{ ocrLoading=false; }
+  }
+  (function(){
+    var s=document.createElement("script"); s.src="./ocr/tesseract.min.js";
+    s.onload=function(){ if(!ocrWorker) setOcrState("可加载"); };
+    s.onerror=function(){ setOcrState("未加载"); };
+    document.head.appendChild(s);
+  })();
+  function normWord(wd){
+    var b=wd.bbox||{x0:0,y0:0,x1:0,y1:0};
+    return {text:wd.text,x:b.x0,y:b.y0,w:b.x1-b.x0,h:b.y1-b.y0};
+  }
+  async function recognizePage(p){
+    var w=await initOCR(); if(!w) return null;
+    var img=processCanvas(p);
+    var res=await w.recognize(img,{blocks:true});
+    var words=[];
+    (res.data.blocks||[]).forEach(function(b){
+      (b.paragraphs||[]).forEach(function(para){
+        (para.lines||[]).forEach(function(line){
+          (line.words||[]).forEach(function(wd){ if(wd.text&&wd.text.trim()) words.push(normWord(wd)); });
+        });
+      });
+    });
+    if(!words.length&&res.data.words) words=res.data.words.filter(function(wd){return wd.text&&wd.text.trim();}).map(normWord);
+    p.ocr={text:res.data.text||"",words:words,width:img.width,height:img.height};
+    return p.ocr;
+  }
+  $("ocrOne").addEventListener("click",async function(){
+    var p=cur(); if(!p)return;
+    this.disabled=true; setStatus("正在识别当前页…");
+    try{
+      var r=await recognizePage(p);
+      if(r){ $("ocrPreview").style.display="block"; $("ocrPreview").textContent=r.text.slice(0,1500);
+             renderList(); setStatus("当前页识别完成，共 "+r.words.length+" 个词"); }
+    }catch(e){ setStatus("识别失败："+e.message); }
+    this.disabled=false;
+  });
+  $("ocrAll").addEventListener("click",async function(){
+    if(!pages.length) return;
+    this.disabled=true; var bar=$("ocrBar"),fill=bar.querySelector("i"); bar.style.display="block";
+    for(var i=0;i<pages.length;i++){
+      fill.style.width=(i/pages.length*100)+"%"; setStatus("正在识别第 "+(i+1)+"/"+pages.length+" 页…");
+      try{ await recognizePage(pages[i]); }catch(e){ setStatus("第 "+(i+1)+" 页识别失败："+e.message); break; }
+    }
+    fill.style.width="100%"; setTimeout(function(){bar.style.display="none";},600);
+    renderList(); setStatus("OCR 完成，可导出 TXT / CSV / 可搜索 PDF"); this.disabled=false;
+  });
+  $("ocrTxt").addEventListener("click",function(){
+    var txt=pages.map(function(p,i){return "=== 第 "+(i+1)+" 页 ===\n"+(p.ocr?p.ocr.text:"");}).join("\n\n");
+    download(new Blob([txt],{type:"text/plain;charset=utf-8"}),"识别文本.txt");
+  });
+  $("ocrCsv").addEventListener("click",function(){
+    var rows=[];
+    pages.forEach(function(p){
+      if(!p.ocr||!p.ocr.words.length) return;
+      var ws=p.ocr.words.slice().sort(function(a,b){
+        var ay=a.y+a.h/2,by=b.y+b.h/2;
+        return Math.abs(ay-by)>Math.max(a.h,b.h)*0.6?ay-by:a.x-b.x;
+      });
+      var lines=[],curY=null,curLine=null;
+      ws.forEach(function(wd){
+        var cy=wd.y+wd.h/2;
+        if(curY===null||Math.abs(cy-curY)>Math.max(wd.h,14)*0.8){ curLine=[];lines.push(curLine);curY=cy; }
+        curLine.push(wd);
+      });
+      lines.forEach(function(ln){ ln.sort(function(a,b){return a.x-b.x;});
+        rows.push(ln.map(function(w){return '"'+w.text.replace(/"/g,'""')+'"';}).join(",")); });
+    });
+    download(new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8"}),"表格提取.csv");
+  });
+  function download(blob,name){
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href);},60000);
+  }
+
+  // ================= 预览与手动裁切 =================
+  function renderPreview(){
+    if(active<0||!pages[active]){
+      wrap.innerHTML='<div class="empty">还没有图片<br>先添加图片，即可看到扫描效果</div>';
+      previewBox=null;cropOverlay=null;return;
+    }
+    var t0=performance.now(),proc=processCanvas(pages[active]);
+    var a4=composePages([{canvas:proc,index:active}],true)[0].canvas;
+    wrap.innerHTML="";
+    previewBox=document.createElement("div"); previewBox.id="previewBox";
+    a4.id="preview"; a4.style.width="auto"; a4.style.maxWidth="100%"; a4.style.maxHeight="64vh";
+    cropOverlay=document.createElement("div"); cropOverlay.id="cropOverlay";
+    previewBox.appendChild(a4); previewBox.appendChild(cropOverlay); wrap.appendChild(previewBox);
+    var cr=pages[active].crop;
+    if(cr){ cropOverlay.style.display="block"; cropOverlay.style.left=(cr.x*100)+"%";
+            cropOverlay.style.top=(cr.y*100)+"%"; cropOverlay.style.width=(cr.w*100)+"%"; cropOverlay.style.height=(cr.h*100)+"%"; }
+    setStatus("共 "+pages.length+" 页 · 预览 "+Math.round(performance.now()-t0)+" ms"+(pages[active].ocr?" · 已识别文字":""));
+  }
+  function scheduleRender(){ clearTimeout(renderTimer); renderTimer=setTimeout(renderPreview,60); }
+  wrap.addEventListener("pointerdown",function(e){
+    if(active<0||!pages[active]||!previewBox||e.button!==0) return;
+    var r=previewBox.getBoundingClientRect();
+    drawing={x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)};
+    wrap.setPointerCapture(e.pointerId); wrap.classList.add("crop-active");
+  });
+  wrap.addEventListener("pointermove",function(e){
+    if(!drawing||!cropOverlay||!previewBox) return;
+    var r=previewBox.getBoundingClientRect();
+    var x=clamp((e.clientX-r.left)/r.width,0,1),y=clamp((e.clientY-r.top)/r.height,0,1);
+    var x0=Math.min(drawing.x,x),y0=Math.min(drawing.y,y);
+    cropOverlay.style.display="block";
+    cropOverlay.style.left=(x0*100)+"%"; cropOverlay.style.top=(y0*100)+"%";
+    cropOverlay.style.width=(Math.abs(x-drawing.x)*100)+"%"; cropOverlay.style.height=(Math.abs(y-drawing.y)*100)+"%";
+  });
+  wrap.addEventListener("pointerup",function(e){
+    if(!drawing||!previewBox) return;
+    var r=previewBox.getBoundingClientRect();
+    var x=clamp((e.clientX-r.left)/r.width,0,1),y=clamp((e.clientY-r.top)/r.height,0,1);
+    var w=Math.abs(x-drawing.x),h=Math.abs(y-drawing.y);
+    wrap.classList.remove("crop-active");
+    if(w>0.04&&h>0.04){
+      var rc=composePages([{canvas:makeCanvas(10,10),index:active}],true)[0].rects[0];
+      var nx=clamp((Math.min(drawing.x,x)-rc.x)/rc.w,0,1),ny=clamp((Math.min(drawing.y,y)-rc.y)/rc.h,0,1);
+      var nw=clamp(w/rc.w,0.01,1),nh=clamp(h/rc.h,0.01,1),p=pages[active];
+      p.crop={x:nx,y:ny,w:Math.min(nw,1-nx),h:Math.min(nh,1-ny)}; p.quad=null; renderList();
+    }
+    drawing=null; scheduleRender();
+  });
+
+  // ================= 一键自动优化 =================
+  $("auto").addEventListener("click",function(){
+    if(active<0||!pages[active]) return;
+    var img=geoBase(pages[active]),c=makeCanvas(120,120),ctx=c.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(img,0,0,120,120);
+    var d=ctx.getImageData(0,0,120,120).data,lum=[],sr=0,sg=0,sb=0,cnt=0;
+    for(var i=0;i<d.length;i+=4){
+      var l=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; lum.push(l);
+      if(l>150){ sr+=d[i];sg+=d[i+1];sb+=d[i+2];cnt++; }
+    }
+    lum.sort(function(a,b){return a-b;});
+    var median=lum[Math.floor(lum.length*0.5)],p10=lum[Math.floor(lum.length*0.1)],p90=lum[Math.floor(lum.length*0.9)];
+    var blocks=[];
+    for(var by=0;by<4;by++) for(var bx=0;bx<4;bx++){
+      var s=0,n=0;
+      for(var y=by*30;y<(by+1)*30;y+=3) for(var x=bx*30;x<(bx+1)*30;x+=3){
+        var k=(y*120+x)*4; s+=0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]; n++;
+      }
+      blocks.push(s/n);
+    }
+    var uneven=(Math.max.apply(null,blocks)-Math.min.apply(null,blocks))/255,wb=0;
+    if(cnt>20){ var avg=(sr+sg+sb)/(3*cnt); wb=clamp(Math.round((avg-sb)/avg*120),-40,40); }
+    P.shadow=clamp(Math.round(55+uneven*140),40,95);
+    P.brightness=clamp(Math.round((200-median)*0.45),-30,30);
+    P.contrast=clamp(Math.round(35+(p90-p10)*0.18),30,75);
+    P.whitebal=wb; P.ink=p10<90?15:0; P.sharpen=35; P.grain=10; P.vignette=6;
+    syncUI(); clearPreset(); scheduleRender();
+  });
+
+  // ================= 导出 =================
+  exportBtn.addEventListener("click",function(){
+    if(!pages.length) return;
+    if(P.encrypt&&!$("pdfPw").value){ setStatus("请填写 PDF 打开密码，或取消加密"); return; }
+    exportBtn.disabled=true; exportBtn.textContent="正在生成…";
+    setTimeout(function(){
+      try{
+        var processed=pages.map(function(p,i){ return {canvas:processCanvas(p),index:i}; });
+        var comp=composePages(processed,false);
+        var jpegs=comp.map(function(c){ return b64ToBytes(c.canvas.toDataURL("image/jpeg",P.quality).split(",")[1]); });
+        var blob=buildPDF(comp,jpegs,{encrypt:P.encrypt,userPw:$("pdfPw").value,searchable:P.searchable});
+        download(blob,"扫描件-"+new Date().toISOString().slice(0,10)+".pdf");
+        setStatus("已生成 "+comp.length+" 页"+(P.up>1?"（"+pages.length+" 张图）":"")+" PDF，纯本地"+
+                  (P.encrypt?" · 已加密":"")+(P.searchable?" · 含文字层":""));
+      }catch(err){ setStatus("生成失败："+err.message); console.error(err); }
+      exportBtn.disabled=false; exportBtn.textContent="生成并下载 PDF";
+    },30);
+  });
+})();
+</script>
+</body>
+</html>
