@@ -1,17 +1,3 @@
-下面是完整的中文 README，直接复制粘贴即可。
-
-操作步骤
-
-1） 回到你的仓库首页，点 Add file → Create new file
-
-2） 文件名填：
-
-README.md
-
-3） 把下面分割线里的全部内容粘贴进去
-
-4） 提交说明填 添加中文说明文档，选 Commit directly to the main branch，点 Commit changes
-
 # 图片转 PDF · 离线工具箱
 
 纯本地运行的图片转 PDF 工具，支持 OCR 识字、加水印、透视矫正与导出 TXT。
